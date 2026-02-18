@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaGenius - AI Instagram Content Generator with Brand Profiles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        primary: {
+                            500: '#ec4899',
+                            600: '#db2777',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 300% 300%;
+            animation: gradient 8s ease infinite;
+        }
+        @keyframes gradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .instagram-gradient {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+            color: white;
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #ec4899;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300 font-sans">
+    <!-- Brand Profile Modal -->
+    <div id="brandModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeBrandModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                <i class="fas fa-building text-primary-500 mr-2"></i>Brand Profile
+            </h3>
+            <p class="text-gray-600 dark:text-gray-400 mb-6">Set up your brand details so AI always knows your style</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Brand Name</label>
+                    <input type="text" id="brandName" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="Your Brand Name">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Industry/Niche</label>
+                    <select id="brandNiche" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                        <option value="">Select your niche...</option>
+                        <option value="fashion">Fashion & Style</option>
+                        <option value="fitness">Fitness & Health</option>
+                        <option value="food">Food & Cooking</option>
+                        <option value="travel">Travel & Adventure</option>
+                        <option value="tech">Technology</option>
+                        <option value="beauty">Beauty & Skincare</option>
+                        <option value="business">Business & Entrepreneurship</option>
+                        <option value="photography">Photography</option>
+                        <option value="lifestyle">Lifestyle</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Brand Voice/Tone</label>
+                    <select id="brandTone" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                        <option value="casual">😊 Casual & Friendly</option>
+                        <option value="professional">💼 Professional & Corporate</option>
+                        <option value="luxury">💎 Luxury & Elegant</option>
+                        <option value="funny">😂 Funny & Witty</option>
+                        <option value="inspirational">✨ Inspirational & Motivational</option>
+                        <option value="educational">📚 Educational & Informative</option>
+                        <option value="aesthetic">🎨 Aesthetic & Artistic</option>
+                        <option value="bold">🔥 Bold & Edgy</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Target Audience</label>
+                    <input type="text" id="brandAudience" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="e.g., Women 25-35 interested in sustainable fashion">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Key Topics (comma separated)</label>
+                    <textarea id="brandTopics" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="sustainability, fashion tips, morning routines, self-care"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Brand Keywords</label>
+                    <input type="text" id="brandKeywords" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="eco-friendly, luxury, affordable, innovative">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">What to Avoid</label>
+                    <input type="text" id="brandAvoid" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="e.g., slang, controversial topics, emojis">
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button onclick="saveBrandProfile()" class="flex-1 py-3 bg-gradient-to-r from-primary-500 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all">
+                    Save Brand Profile
+                </button>
+                <button onclick="clearBrandProfile()" class="px-6 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                    Clear
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-40 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 instagram-gradient rounded-xl flex items-center justify-center text-white font-bold text-xl">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <span class="text-2xl font-bold gradient-text">InstaGenius</span>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button onclick="openBrandModal()" class="hidden md:flex items-center px-4 py-2 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-lg hover:bg-primary-200 transition" id="brandBtn">
+                        <i class="fas fa-building mr-2"></i>
+                        <span id="brandBtnText">Set Brand</span>
+                    </button>
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                        <i class="fas fa-moon dark:hidden text-gray-700"></i>
+                        <i class="fas fa-sun hidden dark:block text-yellow-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Active Brand Banner -->
+    <div id="brandBanner" class="hidden fixed top-16 w-full bg-gradient-to-r from-primary-500 to-purple-600 text-white py-2 px-4 z-30">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-check-circle"></i>
+                <span class="font-medium">Active Brand: <span id="activeBrandName"></span></span>
+                <span class="text-sm opacity-80">(<span id="activeBrandTone"></span>)</span>
+            </div>
+            <button onclick="openBrandModal()" class="text-sm underline hover:no-underline">Edit</button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-12 px-4 text-center" id="heroSection">
+        <h1 class="text-5xl md:text-6xl font-bold mb-6">
+            <span class="gradient-text">AI Instagram Content</span>
+        </h1>
+        <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            Generate on-brand content that matches your voice perfectly
+        </p>
+        
+        <!-- Quick Brand Setup CTA -->
+        <div id="brandCTA" class="mt-8 inline-flex items-center px-6 py-3 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full cursor-pointer hover:bg-primary-200 transition" onclick="openBrandModal()">
+            <i class="fas fa-plus-circle mr-2"></i>
+            <span class="font-medium">Set Up Your Brand Profile</span>
+            <span class="ml-2 text-sm opacity-75">(Recommended)</span>
+        </div>
+    </section>
+
+    <!-- Main Generator Section -->
+    <section class="max-w-6xl mx-auto px-4 pb-20">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8">
+            
+            <!-- Content Type Tabs -->
+            <div class="flex flex-wrap justify-center gap-2 mb-8">
+                <button onclick="switchTab('caption')" id="tab-caption" class="tab-btn px-6 py-3 rounded-full font-medium transition-all bg-gray-200 dark:bg-gray-700 tab-active">
+                    <i class="fas fa-comment-alt mr-2"></i>Caption
+                </button>
+                <button onclick="switchTab('hashtags')" id="tab-hashtags" class="tab-btn px-6 py-3 rounded-full font-medium transition-all bg-gray-200 dark:bg-gray-700">
+                    <i class="fas fa-hashtag mr-2"></i>Hashtags
+                </button>
+                <button onclick="switchTab('ideas')" id="tab-ideas" class="tab-btn px-6 py-3 rounded-full font-medium transition-all bg-gray-200 dark:bg-gray-700">
+                    <i class="fas fa-lightbulb mr-2"></i>Content Ideas
+                </button>
+                <button onclick="switchTab('bio')" id="tab-bio" class="tab-btn px-6 py-3 rounded-full font-medium transition-all bg-gray-200 dark:bg-gray-700">
+                    <i class="fas fa-user mr-2"></i>Bio
+                </button>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Input Section -->
+                <div class="space-y-4">
+                    <div id="dynamicInput"></div>
+                    
+                    <!-- Brand Context Indicator -->
+                    <div id="brandContext" class="hidden p-4 bg-blue-50 dark:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800">
+                        <div class="flex items-start space-x-3">
+                            <i class="fas fa-info-circle text-blue-500 mt-1"></i>
+                            <div class="text-sm text-blue-800 dark:text-blue-200">
+                                <p class="font-semibold">Using your brand profile:</p>
+                                <p id="brandContextText"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="generateContent()" id="generateBtn" class="w-full py-4 bg-gradient-to-r from-primary-500 to-purple-600 text-white rounded-xl font-semibold text-lg hover:shadow-lg hover:shadow-primary-500/30 transform hover:scale-[1.02] transition-all">
+                        <i class="fas fa-sparkles mr-2"></i>Generate Content
+                    </button>
+                </div>
+                
+                <!-- Output Section -->
+                <div class="bg-gray-50 dark:bg-gray-900 rounded-xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-semibold text-gray-900 dark:text-white">Generated Result</h3>
+                        <div class="flex gap-2">
+                            <button onclick="copyResult()" class="p-2 text-gray-500 hover:text-primary-500 transition" title="Copy">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button onclick="regenerate()" class="p-2 text-gray-500 hover:text-primary-500 transition" title="Regenerate">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="output" class="text-gray-800 dark:text-gray-200 whitespace-pre-wrap min-h-[200px]">
+                        Your generated content will appear here...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // State Management
+        let currentTab = 'caption';
+        let brandProfile = JSON.parse(localStorage.getItem('instaGeniusBrand')) || null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateBrandUI();
+            switchTab('caption');
+            
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        });
+        
+        // Brand Profile Functions
+        function openBrandModal() {
+            document.getElementById('brandModal').classList.remove('hidden');
+            document.getElementById('brandModal').classList.add('flex');
+            
+            if (brandProfile) {
+                document.getElementById('brandName').value = brandProfile.name || '';
+                document.getElementById('brandNiche').value = brandProfile.niche || '';
+                document.getElementById('brandTone').value = brandProfile.tone || 'casual';
+                document.getElementById('brandAudience').value = brandProfile.audience || '';
+                document.getElementById('brandTopics').value = brandProfile.topics || '';
+                document.getElementById('brandKeywords').value = brandProfile.keywords || '';
+                document.getElementById('brandAvoid').value = brandProfile.avoid || '';
+            }
+        }
+        
+        function closeBrandModal() {
+            document.getElementById('brandModal').classList.add('hidden');
+            document.getElementById('brandModal').classList.remove('flex');
+        }
+        
+        function saveBrandProfile() {
+            brandProfile = {
+                name: document.getElementById('brandName').value,
+                niche: document.getElementById('brandNiche').value,
+                tone: document.getElementById('brandTone').value,
+                audience: document.getElementById('brandAudience').value,
+                topics: document.getElementById('brandTopics').value,
+                keywords: document.getElementById('brandKeywords').value,
+                avoid: document.getElementById('brandAvoid').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            localStorage.setItem('instaGeniusBrand', JSON.stringify(brandProfile));
+            updateBrandUI();
+            closeBrandModal();
+            alert('Brand profile saved! All future content will match your brand voice.');
+        }
+        
+        function clearBrandProfile() {
+            if (confirm('Clear your brand profile?')) {
+                brandProfile = null;
+                localStorage.removeItem('instaGeniusBrand');
+                updateBrandUI();
+                closeBrandModal();
+            }
+        }
+        
+        function updateBrandUI() {
+            const brandBtn = document.getElementById('brandBtn');
+            const brandBtnText = document.getElementById('brandBtnText');
+            const brandBanner = document.getElementById('brandBanner');
+            const brandCTA = document.getElementById('brandCTA');
+            const heroSection = document.getElementById('heroSection');
+            const brandContext = document.getElementById('brandContext');
+            
+            if (brandProfile && brandProfile.name) {
+                brandBtn.classList.remove('hidden');
+                brandBtnText.textContent = brandProfile.name;
+                brandBanner.classList.remove('hidden');
+                document.getElementById('activeBrandName').textContent = brandProfile.name;
+                document.getElementById('activeBrandTone').textContent = getToneLabel(brandProfile.tone);
+                brandCTA.classList.add('hidden');
+                heroSection.classList.remove('pt-32');
+                heroSection.classList.add('pt-40');
+                
+                brandContext.classList.remove('hidden');
+                document.getElementById('brandContextText').textContent = 
+                    `${getToneLabel(brandProfile.tone)} tone • ${brandProfile.niche || 'General'} content • Target: ${brandProfile.audience || 'General audience'}`;
+            } else {
+                brandBtn.classList.add('hidden');
+                brandBanner.classList.add('hidden');
+                brandCTA.classList.remove('hidden');
+                heroSection.classList.remove('pt-40');
+                heroSection.classList.add('pt-32');
+                brandContext.classList.add('hidden');
+            }
+        }
+        
+        function getToneLabel(tone) {
+            const tones = {
+                casual: 'Casual',
+                professional: 'Professional',
+                luxury: 'Luxury',
+                funny: 'Funny',
+                inspirational: 'Inspirational',
+                educational: 'Educational',
+                aesthetic: 'Aesthetic',
+                bold: 'Bold'
+            };
+            return tones[tone] || tone;
+        }
+        
+        // Tab Switching
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById('tab-' + tab).classList.add('tab-active');
+            
+            const container = document.getElementById('dynamicInput');
+            
+            if (tab === 'caption') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">What's this post about?</label>
+                        <textarea id="postTopic" rows="3" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="Describe your photo or video..."></textarea>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="useBrandTone" class="rounded text-primary-500" ${brandProfile ? 'checked' : ''}>
+                        <label for="useBrandTone" class="text-sm text-gray-700 dark:text-gray-300">Use my brand tone (${brandProfile ? getToneLabel(brandProfile.tone) : 'not set'})</label>
+                    </div>
+                `;
+            } else if (tab === 'hashtags') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specific Topic (optional)</label>
+                        <input type="text" id="hashtagTopic" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="Leave empty to use brand topics">
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="useBrandHashtags" class="rounded text-primary-500" checked>
+                        <label for="useBrandHashtags" class="text-sm text-gray-700 dark:text-gray-300">Include brand keywords</label>
+                    </div>
+                `;
+            } else if (tab === 'ideas') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Content Goal</label>
+                        <select id="contentGoal" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                            <option value="engagement">Boost Engagement</option>
+                            <option value="followers">Gain Followers</option>
+                            <option value="sales">Drive Sales</option>
+                            <option value="awareness">Brand Awareness</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="useBrandIdeas" class="rounded text-primary-500" ${brandProfile ? 'checked' : ''}>
+                        <label for="useBrandIdeas" class="text-sm text-gray-700 dark:text-gray-300">Use my brand topics</label>
+                    </div>
+                `;
+            } else if (tab === 'bio') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Key Focus Areas</label>
+                        <input type="text" id="bioFocus" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700" placeholder="What you do, your mission...">
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="useBrandBio" class="rounded text-primary-500" ${brandProfile ? 'checked' : ''}>
+                        <label for="useBrandBio" class="text-sm text-gray-700 dark:text-gray-300">Auto-fill from brand profile</label>
+                    </div>
+                `;
+            }
+        }
+        
+        // Content Generation with Brand Context
+        function generateContent() {
+            const btn = document.getElementById('generateBtn');
+            const output = document.getElementById('output');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...';
+            output.innerHTML = '<div class="flex items-center justify-center py-8"><div class="loader mr-3"></div><span class="text-gray-600">AI is crafting your content...</span></div>';
+            
+            setTimeout(() => {
+                let result = '';
+                
+                if (currentTab === 'caption') {
+                    result = generateBrandCaption();
+                } else if (currentTab === 'hashtags') {
+                    result = generateBrandHashtags();
+                } else if (currentTab === 'ideas') {
+                    result = generateBrandIdeas();
+                } else if (currentTab === 'bio') {
+                    result = generateBrandBio();
+                }
+                
+                output.textContent = result;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sparkles mr-2"></i>Generate Content';
+            }, 1500);
+        }
+        
+        function generateBrandCaption() {
+            const topic = document.getElementById('postTopic').value || 'this moment';
+            const useBrandTone = document.getElementById('useBrandTone')?.checked;
+            
+            if (brandProfile && useBrandTone) {
+                const intros = {
+                    casual: [`Just ${topic} things! ✨`, `Living for this ${topic} vibe 💕`, `Obsessed with ${topic} 😍`],
+                    professional: [`Insights on ${topic}:`, `Strategic approaches to ${topic}`, `${topic} - A professional perspective`],
+                    luxury: [`The art of ${topic}`, `Exquisite ${topic}`, `Defining elegance through ${topic}`],
+                    funny: [`When ${topic} hits different 😂`, `Me trying to ${topic} like I know what I'm doing`, `${topic} is my cardio`],
+                    inspirational: [`${topic} teaches us that:`, `Your ${topic} journey matters`, `Believe in your ${topic} dreams`],
+                    educational: [`Understanding ${topic}:`, `Key insights about ${topic}`, `${topic} explained simply`],
+                    aesthetic: [`${topic} in soft light`, `The poetry of ${topic}`, `${topic} through my lens`],
+                    bold: [`${topic} unfiltered`, `Real talk about ${topic}`, `${topic} - No compromises`]
+                };
+                
+                const tone = brandProfile.tone || 'casual';
+                const intro = intros[tone][Math.floor(Math.random() * intros[tone].length)];
+                
+                let caption = `${intro}\\n\\n`;
+                
+                if (brandProfile.keywords) {
+                    caption += `Focusing on ${brandProfile.keywords}. `;
+                }
+                
+                caption += `Perfect for ${brandProfile.audience || 'everyone'} who loves ${brandProfile.niche || 'great content'}. `;
+                caption += `\\n\\nWhat's your take on ${topic}? Share below! 👇`;
+                
+                return caption;
+            } else {
+                return `✨ Just enjoying ${topic}!\\n\\nSometimes the best moments are the simple ones. What do you think? 💭`;
+            }
+        }
+        
+        function generateBrandHashtags() {
+            const specificTopic = document.getElementById('hashtagTopic')?.value;
+            const useBrand = document.getElementById('useBrandHashtags')?.checked;
+            
+            let hashtags = ['#instagood', '#photooftheday', '#picoftheday', '#instadaily'];
+            
+            if (brandProfile && useBrand) {
+                if (brandProfile.niche) {
+                    hashtags.push(`#${brandProfile.niche}`, `#${brandProfile.niche}life`, `#${brandProfile.niche}daily`);
+                }
+                
+                if (brandProfile.keywords) {
+                    brandProfile.keywords.split(',').forEach(kw => {
+                        hashtags.push(`#${kw.trim().replace(/\\s+/g, '')}`);
+                    });
+                }
+                
+                if (brandProfile.topics) {
+                    brandProfile.topics.split(',').forEach(topic => {
+                        hashtags.push(`#${topic.trim().replace(/\\s+/g, '')}`);
+                    });
+                }
+            }
+            
+            if (specificTopic) {
+                hashtags.push(`#${specificTopic.replace(/\\s+/g, '')}`);
+            }
+            
+            hashtags.push('#love', '#beautiful', '#happy', '#follow', '#like');
+            
+            return hashtags.slice(0, 20).join(' ');
+        }
+        
+        function generateBrandIdeas() {
+            const goal = document.getElementById('contentGoal')?.value || 'engagement';
+            const useBrand = document.getElementById('useBrandIdeas')?.checked;
+            
+            let ideas = [];
+            const niche = (brandProfile && useBrand) ? brandProfile.niche : 'your niche';
+            const topics = (brandProfile && useBrand && brandProfile.topics) 
+                ? brandProfile.topics.split(',').map(t => t.trim()) 
+                : ['trending topics', 'industry news', 'behind the scenes'];
+            
+            const goalIdeas = {
+                engagement: [
+                    `1. "This or That" post about ${topics[0] || 'your products'}`,
+                    `2. Ask your audience: "What's your biggest ${niche} challenge?"`,
+                    `3. Poll: Which ${topics[0] || 'style'} do you prefer?`,
+                    `4. "Myth vs Fact" carousel about ${niche}`,
+                    `5. Share a controversial opinion about ${topics[0] || 'your industry'}`
+                ],
+                followers: [
+                    `1. "Day in the life" as a ${niche} creator`,
+                    `2. Share your ${niche} journey story`,
+                    `3. "Things I wish I knew before starting ${niche}"`,
+                    `4. Collaboration post with another ${niche} account`,
+                    `5. "Follow for more ${topics[0] || 'tips'}" educational series`
+                ],
+                sales: [
+                    `1. Before/after transformation using ${topics[0] || 'your product'}`,
+                    `2. Limited time offer announcement`,
+                    `3. Customer testimonial spotlight`,
+                    `4. "How to use" tutorial for ${topics[0] || 'your bestseller'}`,
+                    `5. Bundle deal showcase`
+                ],
+                awareness: [
+                    `1. Your brand story and mission`,
+                    `2. "Meet the team" behind ${niche}`,
+                    `3. Values post: What ${brandProfile?.keywords || 'quality'} means to us`,
+                    `4. Process reveal: How we create ${topics[0] || 'our products'}`,
+                    `5. Community spotlight featuring customers`
+                ]
+            };
+            
+            return `🎯 Content Ideas for ${goal.toUpperCase()}\\nNiche: ${niche}\\n\\n${goalIdeas[goal].join('\\n\\n')}`;
+        }
+        
+        function generateBrandBio() {
+            const focus = document.getElementById('bioFocus')?.value;
+            const useBrand = document.getElementById('useBrandBio')?.checked;
+            
+            if (brandProfile && useBrand) {
+                const name = brandProfile.name;
+                const niche = brandProfile.niche;
+                const keywords = brandProfile.keywords;
+                const audience = brandProfile.audience;
+                
+                return `✨ ${name}\\n${niche ? niche.charAt(0).toUpperCase() + niche.slice(1) : 'Creating'} ${focus || 'amazing content'}\\n${keywords ? `Specializing in ${keywords}\\n` : ''}${audience ? `For ${audience}\\n` : ''}👇 ${brandProfile.topics ? brandProfile.topics.split(',')[0] : 'Get started'}!`;
+            } else {
+                return `✨ Creating ${focus || 'great content'}\\nJoin the journey!\\n👇 Latest updates`;
+            }
+        }
+        
+        function copyResult() {
+            const text = document.getElementById('output').textContent;
+            navigator.clipboard.writeText(text);
+            alert('Copied to clipboard!');
+        }
+        
+        function regenerate() {
+            generateContent();
+        }
+        
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+    </script>
+</body>
+</html>
